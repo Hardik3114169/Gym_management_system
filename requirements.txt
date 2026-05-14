@@ -1,0 +1,17 @@
+fastapi
+uvicorn
+sqlalchemy
+psycopg2-binary
+python-jose[cryptography]
+passlib[bcrypt]
+pydantic
+python-dateutil
+qrcode
+pillow
+pandas
+scikit-learn
+joblib
+requests
+python-multipart
+deepface
+opencv-python
