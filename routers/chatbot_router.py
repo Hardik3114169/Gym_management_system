@@ -1,21 +1,23 @@
 # pyrefly: ignore [missing-import]
 from fastapi import APIRouter
 
-from services.chatbot_service import (
-    chatbot_response
-)
+# pyrefly: ignore [missing-import]
+from fastapi.responses import StreamingResponse
 
+from services.chatbot_service import (
+    chatbot_stream_response
+)
 
 router = APIRouter()
 
-@router.get("/chatbot")
-def chatbot(message: str):
 
-    response = chatbot_response(message)
+@router.get("/chatbot-stream")
 
-    return {
+def chatbot_stream(message: str):
 
-        "user_message": message,
+    return StreamingResponse(
 
-        "bot_response": response
-    }
+        chatbot_stream_response(message),
+
+        media_type="text/plain"
+    )

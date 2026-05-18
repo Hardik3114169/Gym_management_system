@@ -38,3 +38,10 @@ member_faces/*.jpg
 !member_faces/placeholder.jpg
 qrcodes/*.png
 temp.jpg
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Uploads
+uploads/

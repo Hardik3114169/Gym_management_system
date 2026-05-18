@@ -13,6 +13,7 @@ from data.dependencies import get_db
 from models.attendance import Attendance
 
 from models.member import Member
+from models.trainer import Trainer
 
 from schemas.attendance_schema import (
     AttendanceCreate
@@ -31,7 +32,7 @@ def get_attendance(
     db: Session = Depends(get_db),
 
     current_user = Depends(
-        allow_roles(["member","admin"])
+        allow_roles(["member", "admin", "trainer"])
     )
 ):
 
@@ -47,48 +48,65 @@ def mark_attendance(
     attendance: AttendanceCreate,
 
     current_user = Depends(
-        allow_roles(["member"])
+        allow_roles(["member", "admin", "trainer"])
     ),
 
     db: Session = Depends(get_db)
 ):
 
-    # Check member exists
+    if attendance.member_id:
+        # Check member exists
+        member = db.query(Member).filter(Member.id == attendance.member_id).first()
+        if not member:
+            return {"message": "Member not found"}
 
-    member = db.query(Member).filter(
-        Member.id == attendance.member_id
-    ).first()
+        # Check for existing attendance today
+        if db.query(Attendance).filter(
+            Attendance.member_id == attendance.member_id,
+            Attendance.date == date.today()
+        ).first():
+            return {"message": "Attendance already marked for today"}
 
-    if not member:
-
-        return {
-            "message": "Member not found"
-        }
-
-    # Create attendance record
-
-    new_attendance = Attendance(
-
-        member_id=attendance.member_id,
-
-        date=datetime.now().date(),
-
-        check_in_time=datetime.now()
-    )
-    if db.query(Attendance).filter(
-        Attendance.member_id == attendance.member_id
-    ).first():
-        return {
-            "message": "Attendance already marked"
-        }
-    else:
+        new_attendance = Attendance(
+            member_id=attendance.member_id,
+            date=datetime.now().date(),
+            check_in_time=datetime.now()
+        )
         db.add(new_attendance)
         db.commit()
         db.refresh(new_attendance)
         return {
-            "message": "Attendance marked successfully",
+            "message": "Attendance marked successfully for member",
             "attendance_id": new_attendance.id
         }
+
+    elif attendance.trainer_id:
+        # Check trainer exists
+        trainer = db.query(Trainer).filter(Trainer.id == attendance.trainer_id).first()
+        if not trainer:
+            return {"message": "Trainer not found"}
+
+        # Check for existing attendance today
+        if db.query(Attendance).filter(
+            Attendance.trainer_id == attendance.trainer_id,
+            Attendance.date == date.today()
+        ).first():
+            return {"message": "Attendance already marked for today"}
+
+        new_attendance = Attendance(
+            trainer_id=attendance.trainer_id,
+            date=datetime.now().date(),
+            check_in_time=datetime.now()
+        )
+        db.add(new_attendance)
+        db.commit()
+        db.refresh(new_attendance)
+        return {
+            "message": "Attendance marked successfully for trainer",
+            "attendance_id": new_attendance.id
+        }
+
+    return {"message": "No ID provided"}
 
 @router.put("/attendance/{attendance_id}")
 def update_attendance(

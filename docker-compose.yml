@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password123
+      POSTGRES_DB: gym_management
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  app:
+    build: .
+    restart: on-failure
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://postgres:password123@db:5432/gym_management
+    depends_on:
+      - db
+    volumes:
+      - ./member_faces:/app/member_faces
+      - ./qrcodes:/app/qrcodes
+      - hf_cache:/root/.cache
+
+volumes:
+  postgres_data:
+  hf_cache:

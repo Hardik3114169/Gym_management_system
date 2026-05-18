@@ -1,10 +1,22 @@
+# pyrefly: ignore [missing-import]
+from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException
 
 # pyrefly: ignore [missing-import]
-from fastapi import APIRouter, Depends, HTTPException
+from utils.qr_generator import generate_qr, get_local_ip
 
-from schemas.member_schema import MemberCreate
+import base64
 
 # pyrefly: ignore [missing-import]
+import face_recognition
+
+import os
+
+# pyrefly: ignore [missing-import]
+import cv2
+
+# pyrefly: ignore [missing-import]
+import numpy as np
+
 from sqlalchemy.orm import Session
 
 # pyrefly: ignore [missing-import]
@@ -12,37 +24,23 @@ from data.dependencies import get_db
 
 # pyrefly: ignore [missing-import]
 from models.member import Member
-from models.trainer import Trainer
-from models.membership import MembershipPlan
 
 # pyrefly: ignore [missing-import]
-from data.auth_dependencies import allow_roles
+from models.membership import MembershipPlan
 
-from dateutil.relativedelta import (
-    relativedelta
-)
-from models.payment import Payment
+from models.user import User
+from models.trainer import Trainer
+from utils.security import hash_password
 
-from datetime import datetime
-
-from utils.qr_generator import (
-    generate_qr
-)
+from datetime import datetime, date, timedelta
 
 
 
 
 router = APIRouter()
 
-
-#View Members
 @router.get("/members")
 def get_members(
-
-    current_user = Depends(
-        allow_roles(["admin"])
-    ),
-
     db: Session = Depends(get_db)
 ):
 
@@ -50,142 +48,230 @@ def get_members(
 
     return members
 
+@router.post("/face-attendance")
 
-#Add Member
-@router.post("/members")
-def add_member(
+def face_attendance(data: dict, db: Session = Depends(get_db)):
 
-    member: MemberCreate,
+    image_data = data["image"]
 
-    db: Session = Depends(get_db)
-):
 
-    # Check trainer exists
+    # remove base64 header
 
-    trainer = db.query(Trainer).filter(
-        Trainer.name == member.trainer_name
-    ).first()
+    image_data = image_data.split(",")[1]
 
-    if not trainer:
 
-        raise HTTPException(
+    image_bytes = base64.b64decode(image_data)
 
-            status_code=404,
 
-            detail="Trainer not found"
-        )
-
-    # Check membership exists
-
-    membership_plan = db.query(
-        MembershipPlan
-    ).filter(
-        MembershipPlan.plan_name ==
-        member.membership_plan_name
-    ).first()
-
-    if not membership_plan:
-
-        raise HTTPException(
-
-            status_code=404,
-
-            detail="Membership plan not found"
-        )
-
-    # Check duplicate phone
-
-    existing_member = db.query(Member).filter(
-        Member.phone == member.phone
-    ).first()
-
-    if existing_member:
-
-        raise HTTPException(
-
-            status_code=400,
-
-            detail="Phone already exists"
-        )
-
-    # Calculate expiry date
-
-    end_date = (
-
-        member.membership_start_date
-
-        +
-
-        relativedelta(
-            months=membership_plan.duration_months
-        )
+    np_arr = np.frombuffer(
+        image_bytes,
+        np.uint8
     )
 
-    # Create member
 
-    new_member = Member(
-
-        name=member.name,
-
-        phone=member.phone,
-
-        age=member.age,
-
-        trainer_id=trainer.id,
-
-        membership_plan_id=
-            membership_plan.id,
-
-        membership_start_date=
-            member.membership_start_date,
-
-        membership_end_date=end_date
+    img = cv2.imdecode(
+        np_arr,
+        cv2.IMREAD_COLOR
     )
 
-    db.add(new_member)
 
-    db.commit()
+    unknown_encodings = face_recognition.face_encodings(img)
 
-    db.refresh(new_member)
-    
-    qr_path = generate_qr(new_member.id)
 
-    # Create payment record
-    payment = Payment(
+    if len(unknown_encodings) == 0:
 
-        member_id=new_member.id,
+        return {
+            "message": "No face detected"
+        }
 
-        amount=member.payment_amount,
 
-        payment_method=member.payment_method,
+    unknown_face = unknown_encodings[0]
 
-        payment_date=datetime.now(),
 
-        status="Paid"
-    )
-    db.add(payment)
+    known_faces_dir = "member_faces"
+    os.makedirs(known_faces_dir, exist_ok=True)
 
-    db.commit()
+
+    for file in os.listdir(known_faces_dir):
+
+        path = os.path.join(
+            known_faces_dir,
+            file
+        )
+
+
+        known_image = face_recognition.load_image_file(path)
+
+        known_encodings = face_recognition.face_encodings(known_image)
+
+        if len(known_encodings) == 0:
+
+            continue
+
+        known_encoding = known_encodings[0]
+
+        matches = face_recognition.compare_faces(
+
+            [known_encoding],
+
+            unknown_face
+        )
+
+
+        if matches[0]:
+
+            filename = file.split(".")[0]  # e.g. "5" or "member_1"
+
+            # Handle both "5.jpg" and "member_1.jpg" formats
+            if filename.startswith("member_"):
+                member_id = int(filename.replace("member_", ""))
+            else:
+                member_id = int(filename)
+
+            # Check if attendance already marked today
+            existing = db.query(Attendance).filter(
+                Attendance.member_id == member_id,
+                Attendance.date == date.today()
+            ).first()
+
+            if existing:
+                # Already checked in - perform checkout if not done yet
+                if not existing.check_out_time:
+                    existing.check_out_time = datetime.now()
+                    db.commit()
+                    return {
+                        "message": f"Checkout successful for member {member_id}"
+                    }
+                else:
+                    return {
+                        "message": f"Already checked in and out today for member {member_id}"
+                    }
+
+            # No record today - perform check-in
+            attendance = Attendance(
+                member_id=member_id,
+                date=date.today(),
+                check_in_time=datetime.now()
+            )
+
+            db.add(attendance)
+            db.commit()
+
+            return {
+                "message": f"Attendance marked successfully for member {member_id}"
+            }
+
 
     return {
 
-        "message": "Member added successfully",
-
-        "membership_expiry": end_date
+        "message": "Face not recognized"
     }
 
+@router.post("/members")
+async def create_member(
+    name: str = Form(...),
+    age: int = Form(...),
+    phone: str = Form(...),
+    email: str = Form(...),
+    password: str = Form(...),
+    role: str = Form(...),
+    trainer_name: str = Form(None),
+    membership_plan_name: str = Form(None),
+    membership_start_date: str = Form(None),
+    payment_amount: str = Form(None),
+    payment_method: str = Form(None),
+    face_image: UploadFile = File(None),
+    db: Session = Depends(get_db)
+):
 
-#Update Member 
+    # Create User record first
+    existing_user = db.query(User).filter(User.email == email).first()
+    if existing_user:
+        raise HTTPException(
+            status_code=400,
+            detail="Email already exists"
+        )
+
+    hashed_password = hash_password(password)
+    new_user = User(
+        email=email,
+        password=hashed_password,
+        role=role
+    )
+    db.add(new_user)
+    db.commit()
+
+    if role == "member":
+        # Parse start date
+        start_date = None
+        if membership_start_date:
+            try:
+                start_date = datetime.strptime(membership_start_date, "%Y-%m-%d").date()
+            except Exception:
+                start_date = date.today()
+        else:
+            start_date = date.today()
+
+        # Calculate end date based on membership plan duration
+        end_date = None
+        if membership_plan_name:
+            plan = db.query(MembershipPlan).filter(
+                MembershipPlan.plan_name == membership_plan_name
+            ).first()
+            if plan:
+                end_date = start_date + timedelta(days=plan.duration_months * 30)
+
+        member = Member(
+            name=name,
+            age=age,
+            phone=phone,
+            email=email,
+            trainer_name=trainer_name,
+            membership_plan_name=membership_plan_name,
+            membership_start_date=start_date,
+            membership_end_date=end_date,
+            payment_amount=payment_amount,
+            payment_method=payment_method,
+            face_image=None
+        )
+
+        db.add(member)
+        db.commit()
+        db.refresh(member)
+
+        if face_image:
+            os.makedirs("member_faces", exist_ok=True)
+            face_path = f"member_faces/{member.id}.jpg"
+            with open(face_path, "wb") as file:
+                file.write(await face_image.read())
+            member.face_image = face_path
+            
+        qr_path = generate_qr(member.id)
+        local_ip = get_local_ip()
+        member.qr_code = f"http://{local_ip}:8000/{qr_path}"
+        db.commit()
+
+        return member
+
+    elif role == "trainer":
+        trainer = Trainer(
+            name=name,
+            phone=phone,
+            email=email,
+            specialization=""
+        )
+        db.add(trainer)
+        db.commit()
+        db.refresh(trainer)
+
+        return trainer
+
 @router.put("/members/{member_id}")
 def update_member(
 
     member_id: int,
 
-    updated_member: MemberCreate,
-
-    current_user = Depends(
-        allow_roles(["admin"])
-    ),
+    data: dict,
 
     db: Session = Depends(get_db)
 ):
@@ -194,34 +280,50 @@ def update_member(
         Member.id == member_id
     ).first()
 
+
     if not member:
 
         return {
             "message": "Member not found"
         }
 
-    member.name = updated_member.name
 
-    member.phone = updated_member.phone
+    member.name = data.get("name", member.name)
+    member.age = int(data.get("age", member.age))
+    member.phone = data.get("phone", member.phone)
+    member.trainer_name = data.get("trainer_name", member.trainer_name)
+    member.membership_plan_name = data.get("membership_plan_name", member.membership_plan_name)
+    member.payment_amount = data.get("payment_amount", member.payment_amount)
+    member.payment_method = data.get("payment_method", member.payment_method)
 
-    member.age = updated_member.age
+    # Re-calculate membership start and end date if updated
+    start_date_str = data.get("membership_start_date")
+    if start_date_str:
+        try:
+            start_date = datetime.strptime(start_date_str, "%Y-%m-%d").date()
+            member.membership_start_date = start_date
+            
+            # Recalculate end date
+            if member.membership_plan_name:
+                plan = db.query(MembershipPlan).filter(
+                    MembershipPlan.plan_name == member.membership_plan_name
+                ).first()
+                if plan:
+                    member.membership_end_date = start_date + timedelta(days=plan.duration_months * 30)
+        except Exception:
+            pass
 
     db.commit()
 
     return {
-        "message": "Member updated successfully"
+        "message": "Member updated"
     }
 
-#Delete Member 
 @router.delete("/members/{member_id}")
 def delete_member(
 
     member_id: int,
 
-    current_user = Depends(
-        allow_roles(["admin"])
-    ),
-
     db: Session = Depends(get_db)
 ):
 
@@ -229,16 +331,28 @@ def delete_member(
         Member.id == member_id
     ).first()
 
-    if not member:
+
+    if member is None:
 
         return {
             "message": "Member not found"
         }
 
-    db.delete(member)
 
-    db.commit()
+    try:
 
-    return {
-        "message": "Member deleted successfully"
-    }
+        db.delete(member)
+
+        db.commit()
+
+        return {
+            "message": "Member deleted successfully"
+        }
+
+    except Exception as e:
+
+        db.rollback()
+
+        return {
+            "message": str(e)
+        }

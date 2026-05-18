@@ -40,7 +40,7 @@ def add_diet_plan(
     diet: DietPlanCreate,
 
     current_user = Depends(
-        allow_roles(["trainer"])
+        allow_roles(["admin","trainer"])
     ),
 
     db: Session = Depends(get_db)
@@ -94,7 +94,7 @@ def update_diet_plan(
     updated_diet: DietPlanCreate,
 
     current_user = Depends(
-        allow_roles(["trainer"])
+        allow_roles(["admin","trainer"])
     ),
 
     db: Session = Depends(get_db)

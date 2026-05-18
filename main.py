@@ -16,15 +16,9 @@ from routers.auth_router import router as auth_router
 
 from data.base import Base
 from data.connection import engine, SessionLocal
-from routers.ai_router import (
-    router as ai_router
-)
-from routers.ml_router_workout import (
-    router as ml_workout_router
-)
-from routers.ml_diet_router import (
-    router as ml_diet_router
-)
+
+
+
 from routers.chatbot_router import (
     router as chatbot_router
 )
@@ -32,17 +26,56 @@ from routers.chatbot_router import (
 from routers.face_router import (
     router as face_router
 )
+from routers.dashboard_router import (
+    router as dashboard_router
+)
+# pyrefly: ignore [missing-import]
+from fastapi.middleware.cors import CORSMiddleware
 
-#creating object
-app = FastAPI()
+# pyrefly: ignore [missing-import]
+from fastapi.staticfiles import StaticFiles
+
+# pyrefly: ignore [missing-import]
+from fastapi.responses import FileResponse
 
 
-#checking membership expiry
-db = SessionLocal()
 
-check_membership_expiry(db)
 
-db.close()
+
+
+app = FastAPI() #creating object
+
+app.mount(
+
+    "/member_qr",
+
+    StaticFiles(directory="member_qr"),
+
+    name="member_qr"
+)
+
+import os
+os.makedirs("qrcodes", exist_ok=True)
+
+app.mount(
+
+    "/qrcodes",
+
+    StaticFiles(directory="qrcodes"),
+
+    name="qrcodes"
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+
 
 # Create tables in the database
 Base.metadata.create_all(bind=engine)
@@ -57,12 +90,26 @@ app.include_router(payment_router)
 app.include_router(workout_router)
 app.include_router(notification_router)
 app.include_router(auth_router)
-app.include_router(ai_router)
-app.include_router(ml_workout_router)
-app.include_router(ml_diet_router)
+
 app.include_router(chatbot_router)
 app.include_router(face_router)
+app.include_router(dashboard_router)
 
-@app.get("/")
-def root():
-    return {"message": "Welcome to the Gym Management System!"}
+app.mount(
+
+    "/assets",
+
+    StaticFiles(
+        directory="frontend/dist/assets"
+    ),
+
+    name="assets"
+)
+
+
+@app.get("/{full_path:path}")
+async def serve_frontend(full_path: str):
+
+    return FileResponse(
+        "frontend/dist/index.html"
+    )

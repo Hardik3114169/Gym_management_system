@@ -1,157 +1,123 @@
+# pyrefly: ignore [missing-import]
+from fastapi import APIRouter
+
+import base64
+
+# pyrefly: ignore [missing-import]
+import face_recognition
+
 import os
 
 # pyrefly: ignore [missing-import]
-from fastapi import (
-    APIRouter,
-    UploadFile,
-    File,
-    Depends
-)
+import cv2
 
 # pyrefly: ignore [missing-import]
-from sqlalchemy.orm import Session
-
-from data.dependencies import get_db
-
-from models.member import Member
-
-try:
-    # pyrefly: ignore [missing-import]
-    from deepface import DeepFace
-except ImportError:
-    DeepFace = None
-    print("Warning: DeepFace is not installed. Face attendance will not work.")
-
-from models.attendance import Attendance
-
-from datetime import datetime
+import numpy as np
 
 
 router = APIRouter()
 
 
-FACE_FOLDER = "member_faces"
+@router.post("/face-attendance")
+
+def face_attendance(data: dict):
+
+    image_data = data["image"]
 
 
-os.makedirs(
-    FACE_FOLDER,
-    exist_ok=True
-)
+    # remove base64 header
 
-@router.post("/register-face/{member_id}")
-def register_face(
+    image_data = image_data.split(",")[1]
 
-    member_id: int,
 
-    file: UploadFile = File(...),
+    image_bytes = base64.b64decode(
+        image_data
+    )
 
-    db: Session = Depends(get_db)
-):
 
-    member = db.query(Member).filter(
-        Member.id == member_id
-    ).first()
+    np_arr = np.frombuffer(
+        image_bytes,
+        np.uint8
+    )
 
-    if not member:
+
+    img = cv2.imdecode(
+        np_arr,
+        cv2.IMREAD_COLOR
+    )
+
+
+    unknown_encodings = (
+        face_recognition.face_encodings(img)
+    )
+
+
+    if len(unknown_encodings) == 0:
 
         return {
-            "message": "Member not found"
+
+            "message": "No face detected"
         }
 
-    file_path = (
-        f"{FACE_FOLDER}/"
-        f"member_{member_id}.jpg"
-    )
 
-    with open(file_path, "wb") as image:
-
-        image.write(file.file.read())
-
-    member.face_image = file_path
-
-    db.commit()
-
-    return {
-
-        "message":
-        "Face registered successfully"
-    }
+    unknown_face = unknown_encodings[0]
 
 
-@router.post("/face-attendance")
-def face_attendance(
-
-    file: UploadFile = File(...),
-
-    db: Session = Depends(get_db)
-):
-
-    temp_path = (
-        "member_faces/temp.jpg"
-    )
-
-    with open(temp_path, "wb") as image:
-
-        image.write(file.file.read())
+    known_faces_dir = "uploads/faces"
 
 
-    members = db.query(Member).all()
+    for file in os.listdir(known_faces_dir):
+
+        path = os.path.join(
+            known_faces_dir,
+            file
+        )
 
 
-    for member in members:
+        known_image = (
+            face_recognition.load_image_file(path)
+        )
 
-        if not member.face_image:
 
+        known_encodings = (
+            face_recognition.face_encodings(
+                known_image
+            )
+        )
+
+
+        if len(known_encodings) == 0:
             continue
 
-        if DeepFace is None:
-            return {
-                "message": "Face recognition service is not available (DeepFace not installed)"
-            }
 
-        try:
+        known_face = known_encodings[0]
 
-            result = DeepFace.verify(
 
-                img1_path=temp_path,
+        matches = (
+            face_recognition.compare_faces(
 
-                img2_path=member.face_image,
+                [known_face],
 
-                enforce_detection=False
+                unknown_face
+            )
+        )
+
+
+        if matches[0]:
+
+            member_id = int(
+                file.split(".")[0]
             )
 
-            if result["verified"]:
 
+            return {
 
-                attendance = Attendance(
-
-                    member_id=member.id,
-
-                    date=datetime.now().date(),
-
-                    check_in_time=datetime.now()
-                )
-
-                db.add(attendance)
-
-                db.commit()
-
-                return {
-
-                    "message":
-                    "Attendance marked",
-
-                    "member":
-                    member.name
-                }
-
-        except Exception as e:
-            print(f"Error during face verification for member {member.id}: {e}")
-            continue
+                "message":
+                f"Attendance marked for member {member_id}"
+            }
 
 
     return {
 
-        "message":
-        "Face not recognized"
+        "message": "Face not recognized"
     }

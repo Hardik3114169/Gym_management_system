@@ -3,5 +3,5 @@ from pydantic import BaseModel
 
 
 class AttendanceCreate(BaseModel):
-
-    member_id: int
+    member_id: int = None
+    trainer_id: int = None

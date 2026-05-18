@@ -1,8 +1,9 @@
+# File Use: This file handles user authentication and role-based access control.
+# It checks if a user is logged in and if they have the correct role (admin, trainer, member) to access a route.
+
 # pyrefly: ignore [missing-import]
 from fastapi import (
-
     Depends,
-
     HTTPException
 )
 
@@ -14,14 +15,14 @@ from utils.jwt_handler import (
 )
 
 
+# This tells FastAPI how to get the login token from the request.
 oauth2_scheme = OAuth2PasswordBearer(
-
     tokenUrl="login"
 )
 
 
+# This function checks if the user's token is valid and returns the user's information.
 def get_current_user(
-
     token: str = Depends(oauth2_scheme)
 ):
 
@@ -39,8 +40,8 @@ def get_current_user(
     return payload
 
 
+# This function ensures that only users with the "admin" role can access the route.
 def admin_only(
-
     current_user = Depends(
         get_current_user
     )
@@ -58,6 +59,7 @@ def admin_only(
     return current_user
 
 
+# This function ensures that only users with the "trainer" role can access the route.
 def trainer_only(
     current_user = Depends(
         get_current_user
@@ -73,6 +75,7 @@ def trainer_only(
 
     return current_user
 
+# This function ensures that only users with the "member" role can access the route.
 def member_only(
     current_user = Depends(
         get_current_user
@@ -89,6 +92,7 @@ def member_only(
     return current_user
 
 
+# This function allows multiple roles to access a route (e.g., both admin and trainer).
 def allow_roles(allowed_roles: list):
 
     def role_checker(

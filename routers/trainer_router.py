@@ -1,5 +1,5 @@
 # pyrefly: ignore [missing-import]
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends,HTTPException
 
 # pyrefly: ignore [missing-import]
 from sqlalchemy.orm import Session
@@ -12,6 +12,7 @@ from models.trainer import Trainer
 from schemas.trainer_schema import TrainerCreate
 
 from data.auth_dependencies import allow_roles
+from models.member import Member
 
 router = APIRouter()
 
@@ -102,11 +103,14 @@ def update_trainer(
         "message": "Trainer updated successfully"
     }
 
+
+
+
 @router.delete("/trainers/{trainer_id}")
+
 def delete_trainer(
 
     trainer_id: int,
-
     current_user = Depends(
         allow_roles(["admin"])
     ),
@@ -115,19 +119,47 @@ def delete_trainer(
 ):
 
     trainer = db.query(Trainer).filter(
+
         Trainer.id == trainer_id
+
     ).first()
+
 
     if not trainer:
 
-        return {
-            "message": "Trainer not found"
-        }
+        raise HTTPException(
+
+            status_code=404,
+
+            detail="Trainer not found"
+        )
+
+
+    # remove trainer from members
+
+    members = db.query(Member).filter(
+
+        Member.trainer_id == trainer_id
+
+    ).all()
+
+
+    for member in members:
+
+        member.trainer_id = None
+
+
+    db.commit()
+
+
+    # now delete trainer
 
     db.delete(trainer)
 
     db.commit()
 
+
     return {
+
         "message": "Trainer deleted successfully"
     }
