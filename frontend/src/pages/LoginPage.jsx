@@ -1,3 +1,6 @@
+// File Use: This file defines the Login Page component.
+// It handles user authentication and redirects based on role.
+
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import API from "../services/api"
@@ -8,6 +11,7 @@ const LoginPage = () => {
     const [password, setPassword] = useState("")
     const navigate = useNavigate()
 
+        // Function to handle form submission and log in the user.
     const handleLogin = async (e) => {
         e.preventDefault()
 

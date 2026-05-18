@@ -1,3 +1,6 @@
+// File Use: This file defines the Register Page component.
+// It allows users to register as a member or trainer.
+
 import { useState } from "react"
 
 import API from "../services/api"
@@ -20,6 +23,7 @@ const RegisterPage = () => {
 
 
 
+        // Function to handle form submission and register the user.
     const handleRegister = async (e) => {
 
         e.preventDefault()

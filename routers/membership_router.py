@@ -1,3 +1,6 @@
+# File Use: This file defines the routes for managing membership plans.
+# It allows creating, reading, updating, and deleting membership plans.
+
 # pyrefly: ignore [missing-import]
 from fastapi import APIRouter, Depends
 
@@ -16,6 +19,7 @@ from data.auth_dependencies import allow_roles
 
 router = APIRouter()
 
+# Endpoint to get all membership plans. Accessible by members, admins, and trainers.
 @router.get("/membership-plans")
 def get_membership_plans(
 
@@ -32,6 +36,7 @@ def get_membership_plans(
 
     return plans
 
+# Endpoint to add a new membership plan. Only admins can add plans.
 @router.post("/membership-plans")
 def add_membership_plan(
 
@@ -67,6 +72,7 @@ def add_membership_plan(
             "plan_id": new_plan.id
         }
 
+# Endpoint to update an existing membership plan. Only admins can update plans.
 @router.put("/membership-plans/{plan_id}")
 def update_membership_plan(
 
@@ -109,6 +115,7 @@ def update_membership_plan(
         )
     }
 
+# Endpoint to delete a membership plan. Only admins can delete plans.
 @router.delete("/membership-plans/{plan_id}")
 def delete_membership_plan(
 

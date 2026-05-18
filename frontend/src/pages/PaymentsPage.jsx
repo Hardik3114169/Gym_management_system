@@ -1,3 +1,6 @@
+// File Use: This file defines the Payments Page component.
+// It fetches and displays a list of payments in a table.
+
 import { useEffect, useState } from "react"
 
 import API from "../services/api"
@@ -10,6 +13,7 @@ const PaymentsPage = () => {
     const [payments, setPayments] = useState([])
 
 
+        // Function to fetch payments from the backend.
     const fetchPayments = async () => {
 
         try {

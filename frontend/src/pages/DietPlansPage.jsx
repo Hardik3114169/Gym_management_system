@@ -1,3 +1,6 @@
+// File Use: This file defines the Diet Plans Page component.
+// It allows admins and trainers to view, add, edit, and delete diet plans.
+
 import { useEffect, useState } from "react"
 
 import API from "../services/api"
@@ -23,6 +26,7 @@ const DietPage = () => {
     })
 
 
+        // Function to fetch diet plans from the backend.
     const fetchDiets = async () => {
 
         try {
@@ -45,6 +49,7 @@ const DietPage = () => {
     }, [])
 
 
+        // Function to add a new diet plan.
     const addDiet = async (e) => {
 
         e.preventDefault()
@@ -74,6 +79,7 @@ const DietPage = () => {
     }
 
 
+        // Function to delete a diet plan.
     const deleteDiet = async (id) => {
 
         try {
@@ -89,6 +95,7 @@ const DietPage = () => {
     }
 
 
+        // Function to update an existing diet plan.
     const updateDiet = async (id) => {
 
         try {

@@ -1,3 +1,6 @@
+# File Use: This file defines the routes for managing workout plans.
+# It allows creating, reading, updating, and deleting workout plans.
+
 # pyrefly: ignore [missing-import]
 from fastapi import APIRouter, Depends
 
@@ -19,6 +22,7 @@ from data.auth_dependencies import allow_roles
 
 router = APIRouter()
 
+# Endpoint to get all workout plans. Accessible by members and trainers.
 @router.get("/workout-plans")
 def get_workout_plans(
 
@@ -34,6 +38,7 @@ def get_workout_plans(
 
     return workouts
 
+# Endpoint to add a new workout plan. Accessible by members and trainers.
 @router.post("/workout-plans")
 def add_workout_plan(
 
@@ -86,6 +91,7 @@ def add_workout_plan(
             "workout_id": new_workout.id
         }
 
+# Endpoint to update a workout plan. Accessible by members and trainers.
 @router.put("/workout-plans/{workout_id}")
 def update_workout_plan(
 
@@ -130,6 +136,7 @@ def update_workout_plan(
         )
     }
 
+# Endpoint to delete a workout plan. Accessible by members and trainers.
 @router.delete("/workout-plans/{workout_id}")
 def delete_workout_plan(
 

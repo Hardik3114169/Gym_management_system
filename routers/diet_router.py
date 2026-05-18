@@ -1,3 +1,6 @@
+# File Use: This file defines the routes for managing diet plans.
+# It allows creating, reading, updating, and deleting diet plans.
+
 # pyrefly: ignore [missing-import]
 from data.auth_dependencies import allow_roles
 
@@ -20,6 +23,7 @@ from schemas.diet_schema import (
 router = APIRouter()
 
 
+# Endpoint to get all diet plans. Accessible by members, admins, and trainers.
 @router.get("/diet-plans")
 def get_diet_plans(
 
@@ -34,6 +38,7 @@ def get_diet_plans(
 
     return diets
 
+# Endpoint to add a new diet plan. Only admins and trainers can add plans.
 @router.post("/diet-plans")
 def add_diet_plan(
 
@@ -86,6 +91,7 @@ def add_diet_plan(
         }
 
 
+# Endpoint to update an existing diet plan. Only admins and trainers can update plans.
 @router.put("/diet-plans/{diet_id}")
 def update_diet_plan(
 
@@ -124,6 +130,7 @@ def update_diet_plan(
         "message": "Diet plan updated successfully"
     }
 
+# Endpoint to delete a diet plan. Only admins and trainers can delete plans.
 @router.delete("/diet-plans/{diet_id}")
 def delete_diet_plan(
 

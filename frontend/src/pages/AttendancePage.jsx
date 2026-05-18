@@ -1,3 +1,6 @@
+// File Use: This file defines the Attendance Page component.
+// It allows users to view attendance history and mark attendance via face recognition.
+
 import MainLayout from "../layouts/MainLayout"
 import { useState, useEffect } from "react"
 import API from "../services/api"
@@ -12,6 +15,7 @@ const AttendancePage = () => {
 
     const today = new Date().toLocaleDateString('en-CA')
 
+        // Function to fetch attendance records from the backend.
     const fetchAttendance = async () => {
         try {
             const response = await API.get("/attendance")

@@ -1,3 +1,6 @@
+// File Use: This file defines the Trainers Page component.
+// It allows admins to view, add, edit, and delete trainers.
+
 import { useEffect, useState } from "react"
 
 import API from "../services/api"
@@ -21,6 +24,7 @@ const TrainersPage = () => {
     })
 
 
+        // Function to fetch trainers from the backend.
     const fetchTrainers = async () => {
 
         try {
@@ -43,6 +47,7 @@ const TrainersPage = () => {
     }, [])
 
 
+        // Function to add a new trainer.
     const addTrainer = async (e) => {
 
         e.preventDefault()
@@ -74,6 +79,7 @@ const TrainersPage = () => {
     }
 
 
+        // Function to delete a trainer.
     const deleteTrainer = async (id) => {
 
         try {
@@ -89,6 +95,7 @@ const TrainersPage = () => {
     }
 
 
+        // Function to update an existing trainer's information.
     const updateTrainer = async (id) => {
 
         try {

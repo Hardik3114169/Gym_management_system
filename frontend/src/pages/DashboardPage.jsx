@@ -1,3 +1,6 @@
+// File Use: This file defines the Dashboard Page component.
+// It fetches and displays statistics like total members, revenue, etc.
+
 import { useEffect, useState } from "react"
 import API from "../services/api"
 import MainLayout from "../layouts/MainLayout"
@@ -11,6 +14,7 @@ function DashboardPage() {
         today_attendance: 0
     })
 
+        // Fetch dashboard stats when the component loads.
     useEffect(() => {
         const fetchStats = async () => {
             try {

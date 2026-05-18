@@ -1,3 +1,6 @@
+# File Use: This file defines the router for the admin dashboard.
+# It provides statistics like total members, revenue, and attendance.
+
 # pyrefly: ignore [missing-import]
 from fastapi import APIRouter, Depends
 
@@ -18,6 +21,7 @@ router = APIRouter(
 )
 
 
+# Endpoint to get statistics for the dashboard.
 @router.get("/dashboard/stats")
 def dashboard_stats(
 

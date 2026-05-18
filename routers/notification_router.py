@@ -1,3 +1,6 @@
+# File Use: This file defines the router for handling notifications.
+# It allows admins to fetch unread notifications.
+
 # pyrefly: ignore [missing-import]
 from fastapi import (
 
@@ -23,6 +26,7 @@ from data.auth_dependencies import (
 router = APIRouter()
 
 
+# Endpoint to get all unread notifications. Only accessible by admins.
 @router.get("/notifications")
 def get_notifications(
 

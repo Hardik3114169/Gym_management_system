@@ -1,3 +1,6 @@
+# File Use: This file defines the routes for managing members.
+# It allows creating, reading, updating, and deleting members, as well as face attendance.
+
 # pyrefly: ignore [missing-import]
 from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException
 
@@ -30,6 +33,7 @@ from models.membership import MembershipPlan
 
 from models.user import User
 from models.trainer import Trainer
+from models.attendance import Attendance
 from utils.security import hash_password
 
 from datetime import datetime, date, timedelta
@@ -39,6 +43,7 @@ from datetime import datetime, date, timedelta
 
 router = APIRouter()
 
+# Endpoint to get all members.
 @router.get("/members")
 def get_members(
     db: Session = Depends(get_db)
@@ -48,6 +53,7 @@ def get_members(
 
     return members
 
+# Endpoint to mark attendance using face recognition.
 @router.post("/face-attendance")
 
 def face_attendance(data: dict, db: Session = Depends(get_db)):
@@ -167,6 +173,7 @@ def face_attendance(data: dict, db: Session = Depends(get_db)):
         "message": "Face not recognized"
     }
 
+# Endpoint to create a new member or trainer.
 @router.post("/members")
 async def create_member(
     name: str = Form(...),
@@ -266,6 +273,7 @@ async def create_member(
 
         return trainer
 
+# Endpoint to update a member's information.
 @router.put("/members/{member_id}")
 def update_member(
 
@@ -319,6 +327,7 @@ def update_member(
         "message": "Member updated"
     }
 
+# Endpoint to delete a member.
 @router.delete("/members/{member_id}")
 def delete_member(
 

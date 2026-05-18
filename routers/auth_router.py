@@ -1,3 +1,5 @@
+# File Use: This file defines the authentication routes (register, login, etc.) for the application.
+
 # pyrefly: ignore [missing-import]
 from models import user
 # pyrefly: ignore [missing-import]
@@ -34,6 +36,7 @@ from utils.jwt_handler import create_access_token
 router = APIRouter()
 
 
+# Endpoint to register a new user. Only admins can register new users.
 @router.post("/register")
 def register(
     user: RegisterSchema,
@@ -73,6 +76,7 @@ def register(
     }
 
 
+# Endpoint to log in a user. Returns a JWT access token.
 @router.post("/login")
 def login(
     form_data: OAuth2PasswordRequestForm = Depends(),
@@ -111,6 +115,7 @@ def login(
     "role": db_user.role
 }
 
+# Endpoint to get the current user's profile information based on the JWT token.
 @router.get("/me")
 def get_me(
     current_user = Depends(get_current_user),

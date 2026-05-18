@@ -1,3 +1,6 @@
+# File Use: This file defines the routes for managing payments.
+# It allows recording and viewing payments.
+
 # pyrefly: ignore [missing-import]
 from fastapi import APIRouter, Depends, HTTPException
 
@@ -22,6 +25,7 @@ from models.notification import Notification
 
 router = APIRouter()
 
+# Endpoint to get all payments. Only accessible by admins.
 @router.get("/payments")
 def get_payments(
     current_user = Depends(
@@ -35,6 +39,7 @@ def get_payments(
 
     return payments
 
+# Endpoint to add a new payment. Only admins can add payments.
 @router.post("/payments")
 def add_payment(
 
@@ -101,6 +106,7 @@ def add_payment(
             "payment_id": new_payment.id
         }
 
+# Endpoint to update a payment. Only admins can update payments.
 @router.put("/payments/{payment_id}")
 def update_payment(
 
@@ -138,6 +144,7 @@ def update_payment(
     }
 
 
+# Endpoint to delete a payment. Only admins can delete payments.
 @router.delete("/payments/{payment_id}")
 def delete_payment(
 

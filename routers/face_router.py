@@ -1,3 +1,6 @@
+# File Use: This file defines the router for face recognition.
+# It handles marking attendance via face recognition.
+
 # pyrefly: ignore [missing-import]
 from fastapi import APIRouter
 
@@ -18,6 +21,7 @@ import numpy as np
 router = APIRouter()
 
 
+# Endpoint to mark attendance using face recognition.
 @router.post("/face-attendance")
 
 def face_attendance(data: dict):

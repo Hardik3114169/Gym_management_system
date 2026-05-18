@@ -1,3 +1,6 @@
+# File Use: This file defines the routes for managing attendance.
+# It allows marking attendance, viewing history, and scanning QR codes.
+
 # pyrefly: ignore [missing-import]
 from fastapi import APIRouter, Depends, HTTPException
 # pyrefly: ignore [missing-import]
@@ -26,6 +29,7 @@ from data.auth_dependencies import (
 
 router = APIRouter()
 
+# Endpoint to get all attendance records. Accessible by members, admins, and trainers.
 @router.get("/attendance")
 def get_attendance(
 
@@ -42,6 +46,7 @@ def get_attendance(
 
     return attendance_records
 
+# Endpoint to mark attendance manually. Accessible by members, admins, and trainers.
 @router.post("/attendance")
 def mark_attendance(
 
@@ -108,6 +113,7 @@ def mark_attendance(
 
     return {"message": "No ID provided"}
 
+# Endpoint to update attendance (check-out). Only accessible by admins.
 @router.put("/attendance/{attendance_id}")
 def update_attendance(
 
@@ -140,6 +146,7 @@ def update_attendance(
         "message": "Check-out updated successfully"
     }
 
+# Endpoint to delete an attendance record. Only accessible by admins.
 @router.delete("/attendance/{attendance_id}")
 def delete_attendance(
 
@@ -172,6 +179,8 @@ def delete_attendance(
         "message": "Attendance deleted successfully"
     }
 
+# Endpoint called when a member scans their QR code.
+# It marks check-in or check-out and returns a styled HTML page response.
 @router.get("/scan-attendance/{member_id}")
 def scan_attendance(
 

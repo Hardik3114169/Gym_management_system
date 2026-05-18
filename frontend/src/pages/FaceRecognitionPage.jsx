@@ -1,3 +1,6 @@
+// File Use: This file defines the Face Recognition Page component.
+// It uses the webcam to capture a face and mark attendance.
+
 import MainLayout from "../layouts/MainLayout"
 import Webcam from "react-webcam"
 import { useState, useRef } from "react"
@@ -8,6 +11,7 @@ const FaceRecognitionPage = () => {
     const [statusMessage, setStatusMessage] = useState("")
     const webcamRef = useRef(null)
 
+        // Function to capture image from webcam and send to backend for recognition.
     const captureFace = async () => {
         if (!webcamRef.current) return;
         

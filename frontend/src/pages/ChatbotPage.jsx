@@ -1,3 +1,6 @@
+// File Use: This file defines the AI Chatbot Page component.
+// It allows users to chat with the AI model and see streaming responses.
+
 import { useState } from "react"
 
 
@@ -12,6 +15,7 @@ const ChatbotPage = () => {
     const [messages, setMessages] = useState([])
 
 
+        // Function to send message to AI and handle the streaming response.
     const askAI = async () => {
 
         try {

@@ -1,3 +1,6 @@
+// File Use: This file defines the Members Page component.
+// It allows admins to view, add, edit, and delete members, and manage their face images and QR codes.
+
 import { useEffect, useState } from "react"
 
 import API from "../services/api"
@@ -29,6 +32,7 @@ const MembersPage = () => {
     })
 
 
+        // Function to fetch members from the backend.
     const fetchMembers = async () => {
 
         try {
@@ -52,6 +56,7 @@ const MembersPage = () => {
     }, [])
 
 
+        // Function to add a new member.
     const addMember = async (e) => {
 
         e.preventDefault()

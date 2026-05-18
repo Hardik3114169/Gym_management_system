@@ -1,3 +1,6 @@
+# File Use: This file defines the routes for managing trainers.
+# It allows creating, reading, updating, and deleting trainers.
+
 # pyrefly: ignore [missing-import]
 from fastapi import APIRouter, Depends,HTTPException
 
@@ -16,6 +19,7 @@ from models.member import Member
 
 router = APIRouter()
 
+# Endpoint to get all trainers. Only accessible by admins.
 @router.get("/trainers")
 def get_trainers(
     current_user = Depends(
@@ -29,6 +33,7 @@ def get_trainers(
 
     return trainers
 
+# Endpoint to add a new trainer. Only accessible by admins.
 @router.post("/trainers")
 def add_trainer(
 
@@ -65,6 +70,7 @@ def add_trainer(
             "trainer_id": new_trainer.id
         }
 
+# Endpoint to update a trainer's information. Only accessible by admins.
 @router.put("/trainers/{trainer_id}")
 def update_trainer(
 
@@ -106,6 +112,7 @@ def update_trainer(
 
 
 
+# Endpoint to delete a trainer. Only accessible by admins.
 @router.delete("/trainers/{trainer_id}")
 
 def delete_trainer(

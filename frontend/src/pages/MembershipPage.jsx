@@ -1,3 +1,6 @@
+// File Use: This file defines the Membership Plans Page component.
+// It allows admins to view, add, edit, and delete membership plans.
+
 import { useEffect, useState } from "react"
 
 import API from "../services/api"
@@ -21,6 +24,7 @@ const MembershipPage = () => {
     })
 
 
+        // Function to fetch membership plans from the backend.
     const fetchPlans = async () => {
 
         try {
@@ -43,6 +47,7 @@ const MembershipPage = () => {
     }, [])
 
 
+        // Function to add a new membership plan.
     const addPlan = async (e) => {
 
         e.preventDefault()
@@ -74,6 +79,7 @@ const MembershipPage = () => {
     }
 
 
+        // Function to delete a membership plan.
     const deletePlan = async (id) => {
 
         try {
@@ -91,6 +97,7 @@ const MembershipPage = () => {
     }
 
 
+        // Function to update an existing membership plan.
     const updatePlan = async (id) => {
 
         try {
